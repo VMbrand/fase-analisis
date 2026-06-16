@@ -1,0 +1,16 @@
+spring:
+  application:
+    name: event-simulator
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+
+# Simulator Configuration
+simulator:
+  backend-url: http://localhost:8080
+  api-key: ${SIMULATOR_API_KEY:}
+
+logging:
+  level:
+    com.maximo: DEBUG
+    org.springframework: WARN

@@ -1,0 +1,63 @@
+# Environment / secrets
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+*.jks
+*.keystore
+secrets/
+credentials/
+*.secret
+
+# Java / Maven / Spring
+target/
+*.class
+*.jar
+*.war
+*.ear
+.mvn/wrapper/maven-wrapper.jar
+
+# Node / React / Frontend
+node_modules/
+dist/
+build/
+.vite/
+coverage/
+*.tsbuildinfo
+
+# PlatformIO / ESP32
+.pio/
+.pioenvs/
+.piolibdeps/
+*.elf
+*.bin
+*.map
+
+# Local toolchains
+.tools/
+
+# Logs
+*.log
+logs/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.idea/
+*.iml
+.vscode/settings.json
+
+# Docker / local data
+docker-data/
+mysql-data/
+*.dump
+*.sql.gz
+*.bak
+
+# Temporary and local evidence
+tmp/
+temp/
+.cache/
+/test-audio.wav

@@ -1,0 +1,38 @@
+spring:
+  application:
+    name: automation-service
+  
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+        dialect: org.hibernate.dialect.MySQL8Dialect
+  
+  datasource:
+    url: jdbc:mysql://localhost:3306/maximo_db?useSSL=false&serverTimezone=UTC
+    username: maximo_user
+    password: maximo_password
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      maximum-pool-size: 15
+      minimum-idle: 3
+  
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+
+server:
+  port: 8083
+
+springdoc:
+  swagger-ui:
+    enabled: true
+    path: /swagger-ui.html
+
+logging:
+  level:
+    com.maximo: DEBUG
+    org.springframework.web: INFO

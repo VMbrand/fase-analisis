@@ -1,0 +1,757 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>JARVIS Console</title>
+  <style>
+    :root {
+      --bg: #f5f6f8;
+      --panel: #ffffff;
+      --ink: #14171f;
+      --muted: #667085;
+      --line: #d8dde6;
+      --soft: #eef2f7;
+      --accent: #1457d9;
+      --ok: #0f7b5f;
+      --warn: #a15c07;
+      --bad: #b42318;
+      --sim: #6d5bd0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--ink);
+    }
+
+    button, input, select, textarea { font: inherit; }
+
+    .shell {
+      min-height: 100vh;
+      display: grid;
+      grid-template-rows: auto 1fr;
+    }
+
+    .topbar {
+      min-height: 64px;
+      padding: 12px 18px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .mark {
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      border-radius: 8px;
+      background: #101828;
+      color: #fff;
+      font-weight: 800;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.1;
+    }
+
+    .subtitle {
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .status-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 28px;
+      padding: 5px 9px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: #fff;
+      color: var(--muted);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--bad);
+    }
+
+    .dot.ok { background: var(--ok); }
+    .dot.warn { background: var(--warn); }
+    .dot.sim { background: var(--sim); }
+
+    .grid {
+      padding: 16px;
+      display: grid;
+      grid-template-columns: minmax(320px, 1.35fr) minmax(280px, .85fr);
+      gap: 14px;
+      min-height: 0;
+    }
+
+    .column {
+      display: grid;
+      gap: 14px;
+      align-content: start;
+      min-width: 0;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    .panel-head {
+      min-height: 44px;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 13px;
+      letter-spacing: 0;
+    }
+
+    .panel-body {
+      padding: 12px;
+    }
+
+    .chat {
+      min-height: 560px;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+    }
+
+    .settings {
+      display: grid;
+      grid-template-columns: 1fr 120px 120px;
+      gap: 8px;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+      background: #fbfcfe;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--ink);
+      padding: 9px 10px;
+      outline: none;
+    }
+
+    textarea {
+      min-height: 46px;
+      max-height: 140px;
+      resize: vertical;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(20, 87, 217, .13);
+    }
+
+    .messages {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow: auto;
+      min-height: 360px;
+      max-height: 58vh;
+    }
+
+    .msg {
+      max-width: 88%;
+      padding: 10px 11px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      line-height: 1.42;
+      font-size: 14px;
+      overflow-wrap: anywhere;
+    }
+
+    .msg.user {
+      align-self: flex-end;
+      background: #edf4ff;
+      border-color: #c7d9ff;
+    }
+
+    .msg.system {
+      max-width: 100%;
+      color: var(--muted);
+      background: #fbfcfe;
+      border-style: dashed;
+      font-size: 13px;
+    }
+
+    .msg-meta {
+      margin-top: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .composer {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      padding: 12px;
+      border-top: 1px solid var(--line);
+      background: #fbfcfe;
+    }
+
+    button {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--ink);
+      padding: 9px 11px;
+      cursor: pointer;
+    }
+
+    button:hover { background: #f8fafc; }
+
+    .primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 700;
+      min-width: 92px;
+    }
+
+    .primary:hover { background: #104bbd; }
+
+    .quick {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 0 12px 12px;
+      background: #fbfcfe;
+    }
+
+    .quick button {
+      font-size: 12px;
+      padding: 7px 9px;
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .metric {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px;
+      background: #fff;
+      min-width: 0;
+    }
+
+    .metric .label {
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 5px;
+    }
+
+    .metric .value {
+      font-size: 15px;
+      font-weight: 750;
+      overflow-wrap: anywhere;
+    }
+
+    .list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .row {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 9px;
+      background: #fff;
+      min-width: 0;
+    }
+
+    .row-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 750;
+    }
+
+    .row-sub {
+      margin-top: 5px;
+      color: var(--muted);
+      font-size: 12px;
+      overflow-wrap: anywhere;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      min-height: 22px;
+      padding: 3px 7px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 11px;
+      white-space: nowrap;
+    }
+
+    .tag.ok { color: var(--ok); border-color: rgba(15, 123, 95, .35); }
+    .tag.bad { color: var(--bad); border-color: rgba(180, 35, 24, .35); }
+    .tag.warn { color: var(--warn); border-color: rgba(161, 92, 7, .35); }
+    .tag.sim { color: var(--sim); border-color: rgba(109, 91, 208, .35); }
+
+    .empty {
+      border: 1px dashed var(--line);
+      border-radius: 8px;
+      padding: 16px;
+      color: var(--muted);
+      background: #fbfcfe;
+      font-size: 13px;
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    @media (max-width: 980px) {
+      .grid { grid-template-columns: 1fr; }
+      .chat { min-height: 520px; }
+    }
+
+    @media (max-width: 680px) {
+      .topbar { align-items: flex-start; flex-direction: column; }
+      .status-strip { justify-content: flex-start; }
+      .settings, .composer { grid-template-columns: 1fr; }
+      .cards { grid-template-columns: 1fr; }
+      .msg { max-width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="mark">J</div>
+        <div>
+          <h1>JARVIS Control Console</h1>
+          <div class="subtitle">Centro operativo local para IA, eventos, tools y aprendizaje</div>
+        </div>
+      </div>
+      <div class="status-strip">
+        <span class="badge"><span id="gatewayDot" class="dot"></span><span id="gatewayStatus">Gateway</span></span>
+        <span class="badge"><span id="providerDot" class="dot warn"></span><span id="providerStatus">Proveedor</span></span>
+        <span class="badge"><span id="esp32Dot" class="dot warn"></span><span id="esp32Status">ESP32</span></span>
+        <button id="refreshButton">Actualizar</button>
+      </div>
+    </header>
+
+    <main class="grid">
+      <section class="column">
+        <div class="panel chat">
+          <div class="panel-head">
+            <h2>Conversacion</h2>
+            <span id="chatMode" class="tag warn">pendiente</span>
+          </div>
+          <div class="settings">
+            <input id="gatewayInput" value="http://localhost:8087" aria-label="AI Gateway URL" />
+            <select id="roleInput" aria-label="Rol">
+              <option>OPERATOR</option>
+              <option>VIEWER</option>
+              <option>ADMIN</option>
+            </select>
+            <select id="providerInput" aria-label="Proveedor">
+              <option value="">auto</option>
+              <option value="openai">openai</option>
+              <option value="ollama">ollama</option>
+              <option value="mock">mock</option>
+            </select>
+          </div>
+          <div id="messages" class="messages"></div>
+          <div class="quick">
+            <button data-prompt="Hola, quien eres?">Quien eres</button>
+            <button data-prompt="Que puedes hacer con Proyecto Maximo?">Capacidades</button>
+            <button data-prompt="Consulta el estado del sistema">Estado</button>
+            <button data-prompt="Muestrame eventos recientes">Eventos</button>
+            <button data-prompt="Si la temperatura supera 30 grados, activa el ventilador">Regla</button>
+          </div>
+          <form id="chatForm" class="composer">
+            <textarea id="messageInput" placeholder="Escribe un comando para JARVIS"></textarea>
+            <button class="primary" type="submit">Enviar</button>
+          </form>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Servicios</h2>
+            <span id="servicesState" class="tag warn">sin verificar</span>
+          </div>
+          <div class="panel-body">
+            <div id="serviceCards" class="cards"></div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="column">
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Tools</h2>
+            <span id="toolsCount" class="tag">0</span>
+          </div>
+          <div class="panel-body"><div id="toolsList" class="list"></div></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Eventos recientes</h2>
+            <button id="eventsButton">Cargar</button>
+          </div>
+          <div class="panel-body"><div id="eventsList" class="list"></div></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Dispositivos</h2>
+            <span id="devicesState" class="tag warn">pendiente</span>
+          </div>
+          <div class="panel-body"><div id="devicesList" class="list"></div></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>ESP32 Bridge</h2>
+            <span id="esp32State" class="tag warn">esperando</span>
+          </div>
+          <div class="panel-body"><div id="esp32List" class="list"></div></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Automatizaciones</h2>
+            <span id="automationState" class="tag">dry-run</span>
+          </div>
+          <div class="panel-body"><div id="automationsList" class="list"></div></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Learning Lab</h2>
+            <span id="learningState" class="tag warn">recolectando</span>
+          </div>
+          <div class="panel-body"><div id="learningList" class="list"></div></div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    const sessionId = `console_${crypto.randomUUID().slice(0, 8)}`;
+    const $ = (id) => document.getElementById(id);
+    const state = { automations: [] };
+
+    function gateway() {
+      return $("gatewayInput").value.replace(/\/$/, "");
+    }
+
+    function tagClass(value) {
+      const text = String(value || "").toLowerCase();
+      if (text.includes("up") || text.includes("ok") || text.includes("real") || text.includes("openai") || text.includes("ollama")) return "ok";
+      if (text.includes("mock") || text.includes("sim")) return "sim";
+      if (text.includes("down") || text.includes("error") || text.includes("failed")) return "bad";
+      return "warn";
+    }
+
+    function setBadge(dot, label, text, kind) {
+      $(dot).className = `dot ${kind || tagClass(text)}`;
+      $(label).textContent = text;
+    }
+
+    async function fetchJson(path, options = {}) {
+      const response = await fetch(`${gateway()}${path}`, {
+        headers: { "Content-Type": "application/json" },
+        ...options,
+      });
+      if (!response.ok) throw new Error(`${response.status} ${await response.text()}`);
+      return response.json();
+    }
+
+    function empty(target, text) {
+      $(target).innerHTML = `<div class="empty">${text}</div>`;
+    }
+
+    function renderServices(system) {
+      const services = system?.services || {};
+      const entries = Object.entries(services);
+      $("serviceCards").innerHTML = entries.map(([name, item]) => `
+        <div class="metric">
+          <div class="label">${name}</div>
+          <div class="value">${item.status || "UNKNOWN"}</div>
+          <div class="row-sub">${item.mode || "unknown"}</div>
+        </div>
+      `).join("");
+      $("servicesState").textContent = system?.overall || "sin datos";
+      $("servicesState").className = `tag ${tagClass(system?.overall)}`;
+    }
+
+    function renderTools(data) {
+      const tools = data.tools || [];
+      $("toolsCount").textContent = String(tools.length);
+      $("toolsList").innerHTML = tools.map(tool => `
+        <div class="row">
+          <div class="row-title">
+            <span>${tool.name}</span>
+            <span class="tag ${tool.dangerous ? "warn" : "ok"}">${tool.dangerous ? "controlado" : "segura"}</span>
+          </div>
+          <div class="row-sub">${tool.description}</div>
+        </div>
+      `).join("") || `<div class="empty">No hay tools cargadas.</div>`;
+    }
+
+    function renderEvents(result) {
+      const data = result.data || result;
+      const events = data.events || [];
+      $("eventsList").innerHTML = events.map(event => `
+        <div class="row">
+          <div class="row-title">
+            <span>${event.eventType || "evento"}</span>
+            <span class="tag ${tagClass(data.mode)}">${data.mode || "real"}</span>
+          </div>
+          <div class="row-sub">${event.deviceId || "device"} · ${event.createdAt || event.timestamp || ""}</div>
+        </div>
+      `).join("") || `<div class="empty">${data.error || data.message || "Sin eventos reales disponibles."}</div>`;
+    }
+
+    function renderDevices(data) {
+      const devices = data.devices || [];
+      $("devicesState").textContent = data.mode || "sin datos";
+      $("devicesState").className = `tag ${tagClass(data.mode)}`;
+      $("devicesList").innerHTML = devices.map(device => `
+        <div class="row">
+          <div class="row-title">
+            <span>${device.deviceId || device.name || "device"}</span>
+            <span class="tag ${tagClass(device.status || data.mode)}">${device.status || data.mode}</span>
+          </div>
+          <div class="row-sub">${device.deviceType || "tipo desconocido"} · ${device.location || "sin ubicacion"}</div>
+        </div>
+      `).join("") || `<div class="empty">${data.error || "No hay dispositivos reales cargados."}</div>`;
+    }
+
+    function renderEsp32(data) {
+      const bridgeState = data.state || {};
+      const connected = Boolean(data.connected);
+      const keyState = data.apiKeyConfigured ? "api key configurada" : "api key pendiente";
+      const statusText = connected ? "ESP32 conectado" : "ESP32 esperando";
+      setBadge("esp32Dot", "esp32Status", statusText, connected ? "ok" : "warn");
+      $("esp32State").textContent = connected ? "conectado" : "esperando";
+      $("esp32State").className = `tag ${connected ? "ok" : "warn"}`;
+      $("esp32List").innerHTML = `
+        <div class="row">
+          <div class="row-title">
+            <span>${data.deviceId || "esp32_01"}</span>
+            <span class="tag ${data.apiKeyConfigured ? "ok" : "warn"}">${keyState}</span>
+          </div>
+          <div class="row-sub">schema ${data.contract?.schemaVersion || "1.0"} · ${data.contract?.transport || "http"} · safe mode ${data.contract?.safeMode ? "on" : "off"}</div>
+        </div>
+        <div class="row">
+          <div class="row-title">
+            <span>${bridgeState.status || "waiting"}</span>
+            <span class="tag ${connected ? "ok" : "warn"}">${connected ? "heartbeat" : "sin heartbeat"}</span>
+          </div>
+          <div class="row-sub">firmware ${bridgeState.firmwareVersion || "desconocido"} · ultimo evento ${bridgeState.lastEventType || "ninguno"}</div>
+        </div>
+      `;
+    }
+
+    function renderLearning(data) {
+      $("learningState").textContent = data.state || "sin datos";
+      $("learningState").className = `tag ${tagClass(data.state || data.mode)}`;
+      const suggestions = data.suggestions || [];
+      $("learningList").innerHTML = suggestions.map(item => `
+        <div class="row">
+          <div class="row-title">
+            <span>${item.title}</span>
+            <span class="tag warn">${item.status}</span>
+          </div>
+          <div class="row-sub">${item.explanation}</div>
+          <div class="msg-meta">
+            <button data-feedback="${item.id}" data-value="accepted">Aceptar</button>
+            <button data-feedback="${item.id}" data-value="rejected">Rechazar</button>
+          </div>
+        </div>
+      `).join("") || `<div class="empty">Sin datos suficientes para sugerencias.</div>`;
+    }
+
+    function addMessage(text, type = "assistant", meta = []) {
+      const node = document.createElement("div");
+      node.className = `msg ${type}`;
+      node.innerHTML = `<div>${text}</div>${meta.length ? `<div class="msg-meta">${meta.map(m => `<span class="tag ${tagClass(m)}">${m}</span>`).join("")}</div>` : ""}`;
+      $("messages").appendChild(node);
+      $("messages").scrollTop = $("messages").scrollHeight;
+    }
+
+    async function refresh() {
+      try {
+        const health = await fetchJson("/actuator/health");
+        setBadge("gatewayDot", "gatewayStatus", `Gateway ${health.status}`, "ok");
+      } catch (error) {
+        setBadge("gatewayDot", "gatewayStatus", "Gateway DOWN", "bad");
+      }
+
+      try {
+        const providers = await fetchJson("/api/v1/ai/providers/status");
+        const selected = providers.selectedProvider || "unknown";
+        setBadge("providerDot", "providerStatus", selected, tagClass(selected));
+        $("chatMode").textContent = providers.selectedType || selected;
+        $("chatMode").className = `tag ${tagClass(selected)}`;
+      } catch (error) {
+        setBadge("providerDot", "providerStatus", "Proveedor error", "bad");
+      }
+
+      try {
+        const status = await fetchJson("/api/v1/ai/system/status");
+        renderServices(status.system);
+      } catch (error) {
+        empty("serviceCards", error.message);
+      }
+
+      try { renderTools(await fetchJson("/api/v1/ai/tools/available")); } catch (error) { empty("toolsList", error.message); }
+      try { renderDevices(await fetchJson("/api/v1/ai/devices")); } catch (error) { renderDevices({ mode: "failed", devices: [], error: error.message }); }
+      try { renderEsp32(await fetchJson("/api/v1/bridge/esp32/status")); } catch (error) {
+        setBadge("esp32Dot", "esp32Status", "ESP32 error", "bad");
+        empty("esp32List", error.message);
+      }
+      try { renderLearning(await fetchJson("/api/v1/learning/suggestions")); } catch (error) { empty("learningList", error.message); }
+    }
+
+    async function loadEvents() {
+      $("eventsList").innerHTML = `<div class="empty">Cargando eventos...</div>`;
+      try {
+        const result = await fetchJson("/api/v1/ai/tools/call", {
+          method: "POST",
+          body: JSON.stringify({ name: "get_last_events", arguments: { deviceId: "esp32_01", limit: 10 }, role: "OPERATOR", confirmed: false })
+        });
+        renderEvents(result);
+      } catch (error) {
+        renderEvents({ data: { mode: "failed", error: error.message, events: [] } });
+      }
+    }
+
+    async function sendMessage(message) {
+      addMessage(message, "user");
+      addMessage("Procesando...", "system");
+      try {
+        const response = await fetchJson("/api/v1/ai/chat", {
+          method: "POST",
+          body: JSON.stringify({
+            message,
+            sessionId,
+            userId: 1,
+            role: $("roleInput").value,
+            provider: $("providerInput").value || null,
+            inputType: "text",
+            metadata: { source: "jarvis-console" }
+          })
+        });
+        $("messages").lastChild.remove();
+        addMessage(response.response, "assistant", [response.provider || "provider", response.model || "model"]);
+        if (response.actionsTaken?.length) renderEvents(response.actionsTaken.find(a => a.tool === "get_last_events") || { data: { events: [] } });
+        if (response.automationsCreated?.length) {
+          state.automations.unshift(...response.automationsCreated);
+          renderAutomations();
+        }
+        refresh();
+      } catch (error) {
+        $("messages").lastChild.remove();
+        addMessage(error.message, "system", ["error"]);
+      }
+    }
+
+    function renderAutomations() {
+      $("automationsList").innerHTML = state.automations.map(rule => `
+        <div class="row">
+          <div class="row-title">
+            <span>${rule.name || "regla propuesta"}</span>
+            <span class="tag sim">${rule.dryRun ? "dry-run" : "creada"}</span>
+          </div>
+          <div class="row-sub">${rule.explanation || rule.condition || ""}</div>
+        </div>
+      `).join("") || `<div class="empty">Sin automatizaciones propuestas.</div>`;
+    }
+
+    $("chatForm").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const message = $("messageInput").value.trim();
+      if (!message) return;
+      $("messageInput").value = "";
+      sendMessage(message);
+    });
+
+    document.querySelectorAll("[data-prompt]").forEach(button => {
+      button.addEventListener("click", () => sendMessage(button.dataset.prompt));
+    });
+
+    $("refreshButton").addEventListener("click", refresh);
+    $("eventsButton").addEventListener("click", loadEvents);
+    document.addEventListener("click", async (event) => {
+      const button = event.target.closest("[data-feedback]");
+      if (!button) return;
+      await fetchJson("/api/v1/learning/feedback", {
+        method: "POST",
+        body: JSON.stringify({ suggestionId: button.dataset.feedback, feedback: button.dataset.value, source: "jarvis-console" })
+      });
+      await refresh();
+    });
+
+    addMessage("Consola lista. Esperando conexion con AI Gateway.", "system");
+    renderAutomations();
+    refresh();
+  </script>
+</body>
+</html>

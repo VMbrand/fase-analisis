@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>JARVIS Chat</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f7f8fb;
+      --panel: #ffffff;
+      --ink: #171a1f;
+      --muted: #68707d;
+      --line: #d9dee8;
+      --accent: #1267d8;
+      --accent-2: #0f8b6f;
+      --danger: #b42318;
+      --soft: #eef4ff;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--ink);
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: 280px minmax(0, 1fr);
+      min-height: 100vh;
+    }
+
+    aside {
+      border-right: 1px solid var(--line);
+      background: #fbfcfe;
+      padding: 18px;
+    }
+
+    main {
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      min-width: 0;
+    }
+
+    header {
+      border-bottom: 1px solid var(--line);
+      background: var(--panel);
+      padding: 16px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    h1 {
+      font-size: 18px;
+      margin: 0;
+      font-weight: 700;
+      letter-spacing: 0;
+    }
+
+    h2 {
+      font-size: 13px;
+      margin: 22px 0 8px;
+      color: var(--muted);
+      font-weight: 700;
+      letter-spacing: 0;
+      text-transform: uppercase;
+    }
+
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 6px 10px;
+      color: var(--muted);
+      background: #fff;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--danger);
+    }
+
+    .dot.up {
+      background: var(--accent-2);
+    }
+
+    .field {
+      display: grid;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    label {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 650;
+    }
+
+    input,
+    select,
+    textarea,
+    button {
+      font: inherit;
+    }
+
+    input,
+    select,
+    textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--ink);
+      padding: 10px 11px;
+      outline: none;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(18, 103, 216, 0.14);
+    }
+
+    .quick {
+      display: grid;
+      gap: 8px;
+    }
+
+    button {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--ink);
+      padding: 10px 12px;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    button:hover {
+      border-color: #aeb7c7;
+      background: #f8fafc;
+    }
+
+    .primary {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: #fff;
+      text-align: center;
+      font-weight: 700;
+    }
+
+    .primary:hover {
+      background: #0f5cbe;
+      border-color: #0f5cbe;
+    }
+
+    .messages {
+      padding: 22px;
+      overflow: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .message {
+      max-width: min(840px, 92%);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      padding: 13px 14px;
+      line-height: 1.45;
+      font-size: 15px;
+      overflow-wrap: anywhere;
+    }
+
+    .message.user {
+      align-self: flex-end;
+      background: var(--soft);
+      border-color: #c8d9ff;
+    }
+
+    .message.system {
+      align-self: center;
+      color: var(--muted);
+      background: transparent;
+      border-style: dashed;
+      font-size: 13px;
+    }
+
+    .meta {
+      margin-top: 10px;
+      display: grid;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .pill {
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 4px 8px;
+      background: #fff;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    form {
+      border-top: 1px solid var(--line);
+      background: var(--panel);
+      padding: 16px 22px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 10px;
+    }
+
+    textarea {
+      min-height: 46px;
+      max-height: 160px;
+      resize: vertical;
+    }
+
+    .send {
+      min-width: 112px;
+      text-align: center;
+    }
+
+    @media (max-width: 820px) {
+      .app {
+        grid-template-columns: 1fr;
+      }
+
+      aside {
+        border-right: 0;
+        border-bottom: 1px solid var(--line);
+      }
+
+      form {
+        grid-template-columns: 1fr;
+      }
+
+      .message {
+        max-width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside>
+      <h1>JARVIS</h1>
+      <div style="height: 12px"></div>
+      <div class="field">
+        <label for="gateway">AI Gateway</label>
+        <input id="gateway" value="http://localhost:8087" />
+      </div>
+      <div class="field">
+        <label for="session">Sesion</label>
+        <input id="session" />
+      </div>
+      <div class="field">
+        <label for="role">Rol</label>
+        <select id="role">
+          <option>OPERATOR</option>
+          <option>VIEWER</option>
+          <option>ADMIN</option>
+        </select>
+      </div>
+
+      <h2>Accesos</h2>
+      <div class="quick">
+        <button type="button" data-prompt="Consulta el estado actual del sistema">Estado</button>
+        <button type="button" data-prompt="Consulta la temperatura actual">Temperatura</button>
+        <button type="button" data-prompt="Si la temperatura supera 30 grados, activa el ventilador">Crear regla</button>
+        <button type="button" id="load-tools">Tools</button>
+      </div>
+
+      <h2>Tools cargadas</h2>
+      <div id="tools" class="pill-row"></div>
+    </aside>
+
+    <main>
+      <header>
+        <h1>Capa Cognitiva MVP #2</h1>
+        <div class="status"><span id="dot" class="dot"></span><span id="health">Conectando</span></div>
+      </header>
+
+      <section id="messages" class="messages">
+        <div class="message system">Escribe un mensaje para JARVIS. Las acciones peligrosas siguen protegidas por permisos y confirmacion.</div>
+      </section>
+
+      <form id="chat-form">
+        <textarea id="message" placeholder="Ej: Consulta el estado y dime la temperatura actual"></textarea>
+        <button class="primary send" type="submit">Enviar</button>
+      </form>
+    </main>
+  </div>
+
+  <script>
+    const gatewayInput = document.querySelector("#gateway");
+    const sessionInput = document.querySelector("#session");
+    const roleInput = document.querySelector("#role");
+    const messages = document.querySelector("#messages");
+    const form = document.querySelector("#chat-form");
+    const messageInput = document.querySelector("#message");
+    const health = document.querySelector("#health");
+    const dot = document.querySelector("#dot");
+    const toolsBox = document.querySelector("#tools");
+
+    sessionInput.value = `web_${crypto.randomUUID().slice(0, 8)}`;
+
+    function gateway() {
+      return gatewayInput.value.replace(/\/$/, "");
+    }
+
+    function addMessage(kind, text, details) {
+      const box = document.createElement("div");
+      box.className = `message ${kind || ""}`.trim();
+      box.textContent = text;
+
+      if (details) {
+        const meta = document.createElement("div");
+        meta.className = "meta";
+        meta.innerHTML = details;
+        box.appendChild(meta);
+      }
+
+      messages.appendChild(box);
+      messages.scrollTop = messages.scrollHeight;
+    }
+
+    function renderResponse(data) {
+      const actions = data.actionsTaken || [];
+      const automations = data.automationsCreated || [];
+      let details = "";
+
+      if (actions.length) {
+        details += "<strong>Acciones</strong>";
+        details += "<ul>" + actions.map(action => `<li>${action.tool}: ${action.status}</li>`).join("") + "</ul>";
+      }
+
+      if (automations.length) {
+        details += "<strong>Automatizaciones propuestas</strong>";
+        details += "<ul>" + automations.map(item => `<li>${item.name}<br><code>${item.condition}</code><br><code>${item.action}</code></li>`).join("") + "</ul>";
+      }
+
+      addMessage("assistant", data.response || "Sin respuesta", details);
+    }
+
+    async function checkHealth() {
+      try {
+        const response = await fetch(`${gateway()}/actuator/health`);
+        const data = await response.json();
+        health.textContent = data.status || "UNKNOWN";
+        dot.classList.toggle("up", data.status === "UP");
+      } catch {
+        health.textContent = "Offline";
+        dot.classList.remove("up");
+      }
+    }
+
+    async function sendMessage(text) {
+      const payload = {
+        message: text,
+        sessionId: sessionInput.value,
+        userId: 1,
+        role: roleInput.value,
+        inputType: "text",
+        metadata: {
+          source: "jarvis-chat-web",
+          language: "es"
+        }
+      };
+
+      const response = await fetch(`${gateway()}/api/v1/ai/chat`, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(payload)
+      });
+
+      if (!response.ok) {
+        throw new Error(await response.text());
+      }
+
+      return response.json();
+    }
+
+    async function loadTools() {
+      toolsBox.textContent = "";
+      const response = await fetch(`${gateway()}/api/v1/ai/tools/available`);
+      const data = await response.json();
+      for (const tool of data.tools || []) {
+        const pill = document.createElement("span");
+        pill.className = "pill";
+        pill.textContent = tool.name;
+        toolsBox.appendChild(pill);
+      }
+    }
+
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      const text = messageInput.value.trim();
+      if (!text) return;
+
+      addMessage("user", text);
+      messageInput.value = "";
+
+      try {
+        const data = await sendMessage(text);
+        renderResponse(data);
+      } catch (error) {
+        addMessage("system", `Error: ${error.message}`);
+      }
+    });
+
+    document.querySelectorAll("[data-prompt]").forEach(button => {
+      button.addEventListener("click", () => {
+        messageInput.value = button.dataset.prompt;
+        messageInput.focus();
+      });
+    });
+
+    document.querySelector("#load-tools").addEventListener("click", async () => {
+      try {
+        await loadTools();
+      } catch (error) {
+        addMessage("system", `No pude cargar tools: ${error.message}`);
+      }
+    });
+
+    checkHealth();
+    loadTools().catch(() => {});
+    setInterval(checkHealth, 10000);
+  </script>
+</body>
+</html>

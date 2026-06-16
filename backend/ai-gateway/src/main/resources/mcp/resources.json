@@ -1,0 +1,14 @@
+{
+  "resources": [
+    {"uri": "context://project_context", "mimeType": "text/markdown"},
+    {"uri": "context://architecture", "mimeType": "text/markdown"},
+    {"uri": "context://hardware_map", "mimeType": "text/markdown"},
+    {"uri": "context://api_contracts", "mimeType": "text/markdown"},
+    {"uri": "context://current_state", "mimeType": "text/markdown"},
+    {"uri": "context://memory", "mimeType": "text/markdown"},
+    {"uri": "context://roadmap", "mimeType": "text/markdown"},
+    {"uri": "context://security_policies", "mimeType": "text/markdown"},
+    {"uri": "context://event_schema", "mimeType": "text/markdown"},
+    {"uri": "context://tool_definitions.json", "mimeType": "application/json"}
+  ]
+}

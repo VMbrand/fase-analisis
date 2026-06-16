@@ -1,0 +1,295 @@
+version: '3.9'
+
+services:
+  # ============================================================================
+  # INFRASTRUCTURE LAYER
+  # ============================================================================
+
+  mysql:
+    image: mysql:8.0
+    container_name: mysql-maximo
+    environment:
+      MYSQL_ROOT_PASSWORD: root_password
+      MYSQL_DATABASE: maximo_db
+      MYSQL_USER: maximo_user
+      MYSQL_PASSWORD: maximo_password
+      MYSQL_INITDB_SKIP_TZINFO: 'yes'
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./mysql/init/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql
+      - ./mysql/init/02-ai-mvp2-schema.sql:/docker-entrypoint-initdb.d/02-ai-mvp2-schema.sql
+      - ./mysql/init/03-business-learning-schema.sql:/docker-entrypoint-initdb.d/03-business-learning-schema.sql
+      - ./mysql/init/04-feature-store-schema.sql:/docker-entrypoint-initdb.d/04-feature-store-schema.sql
+      - ./mysql/init/05-enterprise-data-foundation-schema.sql:/docker-entrypoint-initdb.d/05-enterprise-data-foundation-schema.sql
+      - ./mysql/init/06-cognitaria-core-foundation-schema.sql:/docker-entrypoint-initdb.d/06-cognitaria-core-foundation-schema.sql
+      - ./mysql/init/07-chat-conversations-schema.sql:/docker-entrypoint-initdb.d/07-chat-conversations-schema.sql
+      - ./mysql/init/08-cognitaria-learning-engine-schema.sql:/docker-entrypoint-initdb.d/08-cognitaria-learning-engine-schema.sql
+    networks:
+      - maximo-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "maximo_user", "-pmaximo_password"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    labels:
+      - "com.example.description=MySQL Database"
+
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: phpmyadmin-maximo
+    environment:
+      PMA_HOST: mysql
+      PMA_USER: maximo_user
+      PMA_PASSWORD: maximo_password
+    ports:
+      - "8086:80"
+    depends_on:
+      - mysql
+    networks:
+      - maximo-network
+
+  nginx:
+    image: nginx:latest
+    container_name: nginx-gateway
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf
+    depends_on:
+      - event-service
+      - device-service
+      - automation-service
+      - ai-service
+    networks:
+      - maximo-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  # ============================================================================
+  # BACKEND SERVICES LAYER
+  # ============================================================================
+
+  event-service:
+    image: maximo/event-service:1.0.0
+    container_name: event-service
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: event-service
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/maximo_db?useSSL=false&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: maximo_user
+      SPRING_DATASOURCE_PASSWORD: maximo_password
+      SPRING_CLOUD_CONFIG_ENABLED: "false"
+      SPRING_CLOUD_CONFIG_IMPORT_CHECK_ENABLED: "false"
+      SPRING_CLOUD_COMPATIBILITY_VERIFIER_ENABLED: "false"
+      SPRING_FLYWAY_ENABLED: "false"
+      JAVA_OPTS: "-Xmx256m -Xms128m"
+    ports:
+      - "8082:8082"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - maximo-network
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:8082/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  device-service:
+    image: maximo/device-service:1.0.0
+    container_name: device-service
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: device-service
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/maximo_db?useSSL=false&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: maximo_user
+      SPRING_DATASOURCE_PASSWORD: maximo_password
+      JAVA_OPTS: "-Xmx256m -Xms128m"
+    ports:
+      - "8081:8081"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - maximo-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8081/api/v1/devices"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  automation-service:
+    image: maximo/automation-service:1.0.0
+    container_name: automation-service
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: automation-service
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/maximo_db?useSSL=false&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: maximo_user
+      SPRING_DATASOURCE_PASSWORD: maximo_password
+      JAVA_OPTS: "-Xmx512m -Xms256m"
+    ports:
+      - "8083:8083"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      event-service:
+        condition: service_healthy
+    networks:
+      - maximo-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8083/api/v1/automations/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  ai-service:
+    image: maximo/ai-service:1.0.0
+    container_name: ai-service
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: ai-service
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/maximo_db?useSSL=false&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: maximo_user
+      SPRING_DATASOURCE_PASSWORD: maximo_password
+      AI_PROVIDERS_OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      AI_PROVIDERS_GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      JAVA_OPTS: "-Xmx256m -Xms128m"
+    ports:
+      - "8085:8085"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - maximo-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8085/api/v1/ai/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  ai-gateway:
+    image: jarvis/ai-gateway:2.0.0
+    container_name: ai-gateway
+    build:
+      context: ../backend
+      dockerfile: ai-gateway/Dockerfile
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/maximo_db?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: maximo_user
+      SPRING_DATASOURCE_PASSWORD: maximo_password
+      JARVIS_CONTEXT_ROOT_PATH: /context
+      JARVIS_BACKEND_GATEWAY_URL: http://nginx
+      JARVIS_BACKEND_EVENT_SERVICE_URL: http://event-service:8082
+      JARVIS_BACKEND_DEVICE_SERVICE_URL: http://device-service:8081
+      JARVIS_BACKEND_AUTOMATION_SERVICE_URL: http://automation-service:8083
+      JARVIS_BACKEND_AI_SERVICE_URL: http://ai-service:8085
+      JARVIS_BACKEND_TIMEOUT_MS: ${JARVIS_BACKEND_TIMEOUT_MS:-3000}
+      JARVIS_AI_DEFAULT_PROVIDER: ${JARVIS_AI_DEFAULT_PROVIDER:-auto}
+      JARVIS_AI_DEFAULT_MODEL: ${JARVIS_AI_DEFAULT_MODEL:-}
+      JARVIS_AI_TIMEOUT_MS: ${JARVIS_AI_TIMEOUT_MS:-30000}
+      AI_MOCK_FALLBACK: ${AI_MOCK_FALLBACK:-true}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.openai.com/v1}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-5-mini}
+      OPENAI_MAX_OUTPUT_TOKENS: ${OPENAI_MAX_OUTPUT_TOKENS:-900}
+      OPENAI_STT_MODEL: ${OPENAI_STT_MODEL:-gpt-4o-mini-transcribe}
+      JARVIS_STT_TIMEOUT_MS: ${JARVIS_STT_TIMEOUT_MS:-90000}
+      OLLAMA_ENABLED: ${OLLAMA_ENABLED:-false}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.1}
+      OLLAMA_MAX_OUTPUT_TOKENS: ${OLLAMA_MAX_OUTPUT_TOKENS:-64}
+      OLLAMA_CONTEXT_CHARS: ${OLLAMA_CONTEXT_CHARS:-500}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-1.5-pro}
+      JARVIS_DEVICE_AUTH_REQUIRED: ${JARVIS_DEVICE_AUTH_REQUIRED:-true}
+      JARVIS_ESP32_DEVICE_ID: ${JARVIS_ESP32_DEVICE_ID:-esp32_01}
+      ESP32_STALE_AFTER_MS: ${ESP32_STALE_AFTER_MS:-90000}
+      ESP32_AUDIO_MAX_BYTES: ${ESP32_AUDIO_MAX_BYTES:-262144}
+      ESP32_AUDIO_MIN_INTERVAL_MS: ${ESP32_AUDIO_MIN_INTERVAL_MS:-3000}
+      ESP32_API_KEY: ${ESP32_API_KEY:-}
+      JAVA_OPTS: "-Xmx512m -Xms256m"
+    ports:
+      - "8087:8087"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    volumes:
+      - ../context:/context:ro
+    networks:
+      - maximo-network
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:8087/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  # ============================================================================
+  # OPTIONAL: FRONTEND DASHBOARD (Para MVP#2)
+  # ============================================================================
+
+  # dashboard:
+  #   image: maximo/dashboard:1.0.0
+  #   container_name: dashboard
+  #   build:
+  #     context: ../frontend/dashboard
+  #     dockerfile: Dockerfile
+  #   ports:
+  #     - "3000:3000"
+  #   depends_on:
+  #     - nginx
+  #   networks:
+  #     - maximo-network
+  #   environment:
+  #     REACT_APP_API_URL: http://localhost:8080
+
+  # ============================================================================
+  # OPTIONAL: MQTT BROKER (Para MVP#2)
+  # ============================================================================
+
+  # mosquitto:
+  #   image: eclipse-mosquitto:latest
+  #   container_name: mosquitto
+  #   ports:
+  #     - "1883:1883"
+  #     - "9001:9001"
+  #   volumes:
+  #     - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf
+  #     - mosquitto_data:/mosquitto/data
+  #   networks:
+  #     - maximo-network
+
+# ============================================================================
+# NETWORKS AND VOLUMES
+# ============================================================================
+
+networks:
+  maximo-network:
+    driver: bridge
+
+volumes:
+  mysql_data:
+    driver: local
+  mosquitto_data:
+    driver: local

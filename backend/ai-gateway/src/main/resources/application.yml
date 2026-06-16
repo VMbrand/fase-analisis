@@ -1,0 +1,77 @@
+spring:
+  application:
+    name: ai-gateway
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:mysql://localhost:3306/maximo_db?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true}
+    username: ${SPRING_DATASOURCE_USERNAME:maximo_user}
+    password: ${SPRING_DATASOURCE_PASSWORD:maximo_password}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        format_sql: false
+        physical_naming_strategy: org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl
+  flyway:
+    enabled: false
+
+server:
+  port: 8087
+
+jarvis:
+  context:
+    root-path: ../../context
+  backend:
+    gateway-url: http://localhost:8080
+    event-service-url: http://localhost:8082
+    device-service-url: http://localhost:8081
+    automation-service-url: http://localhost:8083
+    ai-service-url: http://localhost:8085
+    timeout-ms: ${JARVIS_BACKEND_TIMEOUT_MS:3000}
+  ai:
+    default-provider: ${JARVIS_AI_DEFAULT_PROVIDER:auto}
+    default-model: ${JARVIS_AI_DEFAULT_MODEL:}
+    timeout-ms: ${JARVIS_AI_TIMEOUT_MS:30000}
+    mock-fallback: ${AI_MOCK_FALLBACK:true}
+    openai:
+      api-key: ${OPENAI_API_KEY:}
+      base-url: ${OPENAI_BASE_URL:https://api.openai.com/v1}
+      model: ${OPENAI_MODEL:gpt-5-mini}
+      max-output-tokens: ${OPENAI_MAX_OUTPUT_TOKENS:900}
+    ollama:
+      enabled: ${OLLAMA_ENABLED:false}
+      base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+      model: ${OLLAMA_MODEL:llama3.1}
+      max-output-tokens: ${OLLAMA_MAX_OUTPUT_TOKENS:64}
+      context-chars: ${OLLAMA_CONTEXT_CHARS:500}
+    gemini:
+      api-key: ${GEMINI_API_KEY:}
+      model: ${GEMINI_MODEL:gemini-1.5-pro}
+      status: reserved
+  stt:
+    timeout-ms: ${JARVIS_STT_TIMEOUT_MS:90000}
+    openai:
+      model: ${OPENAI_STT_MODEL:gpt-4o-mini-transcribe}
+  security:
+    default-role: OPERATOR
+    require-confirmation-for-dangerous-tools: true
+  devices:
+    auth-required: ${JARVIS_DEVICE_AUTH_REQUIRED:true}
+    esp32:
+      device-id: ${JARVIS_ESP32_DEVICE_ID:esp32_01}
+      api-key: ${ESP32_API_KEY:}
+      stale-after-ms: ${ESP32_STALE_AFTER_MS:90000}
+      audio:
+        max-bytes: ${ESP32_AUDIO_MAX_BYTES:262144}
+        min-interval-ms: ${ESP32_AUDIO_MIN_INTERVAL_MS:3000}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+logging:
+  level:
+    com.jarvis: DEBUG

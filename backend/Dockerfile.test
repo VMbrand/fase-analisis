@@ -1,0 +1,6 @@
+FROM maven:3.9-eclipse-temurin-21
+
+ARG MODULE=ai-gateway
+WORKDIR /workspace
+COPY . .
+RUN mvn -pl ${MODULE} -am test

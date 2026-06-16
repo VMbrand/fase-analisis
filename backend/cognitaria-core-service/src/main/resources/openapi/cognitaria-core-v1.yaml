@@ -1,0 +1,455 @@
+openapi: 3.0.3
+info:
+  title: Cognitaria Core API
+  version: 1.0.0
+  description: API productiva v1 para clientes, dispositivos, eventos, entrevistas, pilotos, cartas, evidencias y aprendizajes.
+servers:
+  - url: /api/v1
+paths:
+  /customers:
+    post:
+      summary: Crear cliente
+      operationId: createCustomer
+      requestBody:
+        $ref: '#/components/requestBodies/CreateCustomerRequest'
+      responses:
+        '201':
+          description: Cliente creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerResponse'
+    get:
+      summary: Listar clientes
+      operationId: listCustomers
+      responses:
+        '200':
+          description: Clientes encontrados
+  /customers/{customerId}:
+    get:
+      summary: Consultar cliente
+      operationId: getCustomer
+      parameters:
+        - $ref: '#/components/parameters/CustomerId'
+      responses:
+        '200':
+          description: Cliente encontrado
+  /customers/{customerId}/contacts:
+    post:
+      summary: Registrar contacto
+      operationId: createCustomerContact
+      parameters:
+        - $ref: '#/components/parameters/CustomerId'
+      requestBody:
+        $ref: '#/components/requestBodies/CreateContactRequest'
+      responses:
+        '201':
+          description: Contacto registrado
+  /customers/{customerId}/consents:
+    post:
+      summary: Registrar consentimiento
+      operationId: grantDataConsent
+      parameters:
+        - $ref: '#/components/parameters/CustomerId'
+      requestBody:
+        $ref: '#/components/requestBodies/GrantConsentRequest'
+      responses:
+        '201':
+          description: Consentimiento registrado
+  /devices:
+    post:
+      summary: Registrar dispositivo
+      operationId: registerDevice
+      requestBody:
+        $ref: '#/components/requestBodies/RegisterDeviceRequest'
+      responses:
+        '201':
+          description: Dispositivo registrado
+  /devices/{deviceId}:
+    get:
+      summary: Consultar dispositivo
+      operationId: getDevice
+      parameters:
+        - $ref: '#/components/parameters/DeviceId'
+      responses:
+        '200':
+          description: Dispositivo encontrado
+  /devices/{deviceId}/assignments:
+    post:
+      summary: Asignar dispositivo
+      operationId: assignDevice
+      parameters:
+        - $ref: '#/components/parameters/DeviceId'
+      requestBody:
+        $ref: '#/components/requestBodies/AssignDeviceRequest'
+      responses:
+        '201':
+          description: Dispositivo asignado
+  /events:
+    post:
+      summary: Registrar evento
+      operationId: recordEvent
+      requestBody:
+        $ref: '#/components/requestBodies/RecordEventRequest'
+      responses:
+        '201':
+          description: Evento registrado
+    get:
+      summary: Consultar eventos
+      operationId: searchEvents
+      parameters:
+        - name: deviceId
+          in: query
+          schema:
+            type: string
+        - name: eventType
+          in: query
+          schema:
+            type: string
+        - name: from
+          in: query
+          schema:
+            type: string
+            format: date-time
+        - name: to
+          in: query
+          schema:
+            type: string
+            format: date-time
+      responses:
+        '200':
+          description: Eventos encontrados
+  /interviews:
+    post:
+      summary: Crear entrevista
+      operationId: createInterview
+      requestBody:
+        $ref: '#/components/requestBodies/CreateInterviewRequest'
+      responses:
+        '201':
+          description: Entrevista creada
+  /pilots:
+    post:
+      summary: Crear piloto
+      operationId: createPilot
+      requestBody:
+        $ref: '#/components/requestBodies/CreatePilotRequest'
+      responses:
+        '201':
+          description: Piloto creado
+  /letters-of-intent:
+    post:
+      summary: Registrar carta de intencion
+      operationId: registerLetterOfIntent
+      requestBody:
+        $ref: '#/components/requestBodies/CreateLetterRequest'
+      responses:
+        '201':
+          description: Carta registrada
+  /evidence:
+    post:
+      summary: Registrar evidencia
+      operationId: registerEvidence
+      requestBody:
+        $ref: '#/components/requestBodies/CreateEvidenceRequest'
+      responses:
+        '201':
+          description: Evidencia registrada
+  /learnings:
+    post:
+      summary: Capturar aprendizaje
+      operationId: captureLearning
+      requestBody:
+        $ref: '#/components/requestBodies/CaptureLearningRequest'
+      responses:
+        '201':
+          description: Aprendizaje capturado
+  /feedback:
+    post:
+      summary: Registrar feedback
+      operationId: registerFeedback
+      requestBody:
+        $ref: '#/components/requestBodies/CreateFeedbackRequest'
+      responses:
+        '201':
+          description: Feedback registrado
+components:
+  requestBodies:
+    CreateCustomerRequest:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CreateCustomerRequest'
+    CreateContactRequest:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CreateContactRequest'
+    GrantConsentRequest:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/GrantConsentRequest'
+    RegisterDeviceRequest:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/RegisterDeviceRequest'
+    AssignDeviceRequest:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/AssignDeviceRequest'
+    RecordEventRequest:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/RecordEventRequest'
+    CreateInterviewRequest:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CreateInterviewRequest'
+    CreatePilotRequest:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CreatePilotRequest'
+    CreateLetterRequest:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CreateLetterRequest'
+    CreateEvidenceRequest:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CreateEvidenceRequest'
+    CaptureLearningRequest:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CaptureLearningRequest'
+    CreateFeedbackRequest:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CreateFeedbackRequest'
+  parameters:
+    CustomerId:
+      name: customerId
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+    DeviceId:
+      name: deviceId
+      in: path
+      required: true
+      schema:
+        type: string
+  schemas:
+    CreateCustomerRequest:
+      type: object
+      required: [organizationType, name]
+      properties:
+        organizationType:
+          type: string
+          enum: [HOME, WORKSHOP, CLINIC, SME, INTERNAL]
+        name:
+          type: string
+        legalName:
+          type: string
+        city:
+          type: string
+        industry:
+          type: string
+    CustomerResponse:
+      type: object
+      properties:
+        customerId:
+          type: integer
+          format: int64
+        name:
+          type: string
+        status:
+          type: string
+    CreateContactRequest:
+      type: object
+      required: [fullName]
+      properties:
+        fullName:
+          type: string
+        role:
+          type: string
+        email:
+          type: string
+          format: email
+        phone:
+          type: string
+        preferredChannel:
+          type: string
+          enum: [email, phone, whatsapp, in_person]
+    GrantConsentRequest:
+      type: object
+      required: [consentType, granted, purpose]
+      properties:
+        contactId:
+          type: integer
+          format: int64
+        consentType:
+          type: string
+          enum: [CONTACT, PILOT, IOT_EVENTS, AI_PROCESSING, ANONYMIZED_LEARNING]
+        granted:
+          type: boolean
+        purpose:
+          type: string
+    RegisterDeviceRequest:
+      type: object
+      required: [deviceId, deviceType, name]
+      properties:
+        deviceId:
+          type: string
+        deviceType:
+          type: string
+        name:
+          type: string
+        location:
+          type: string
+        firmwareVersion:
+          type: string
+    AssignDeviceRequest:
+      type: object
+      required: [customerId]
+      properties:
+        customerId:
+          type: integer
+          format: int64
+        pilotId:
+          type: integer
+          format: int64
+    RecordEventRequest:
+      type: object
+      required: [eventId, deviceId, eventType, payload, occurredAt]
+      properties:
+        eventId:
+          type: string
+        deviceId:
+          type: string
+        eventType:
+          type: string
+        payload:
+          type: object
+          additionalProperties: true
+        metadata:
+          type: object
+          additionalProperties: true
+        occurredAt:
+          type: string
+          format: date-time
+        correlationId:
+          type: string
+    CreateInterviewRequest:
+      type: object
+      required: [customerId, segment, problemSummary]
+      properties:
+        customerId:
+          type: integer
+          format: int64
+        contactId:
+          type: integer
+          format: int64
+        segment:
+          type: string
+        problemSummary:
+          type: string
+        sanitizedNotes:
+          type: string
+    CreatePilotRequest:
+      type: object
+      required: [customerId, vertical, objective, successCriteria]
+      properties:
+        customerId:
+          type: integer
+          format: int64
+        vertical:
+          type: string
+        objective:
+          type: string
+        successCriteria:
+          type: object
+          additionalProperties: true
+    CreateLetterRequest:
+      type: object
+      required: [customerId, title]
+      properties:
+        customerId:
+          type: integer
+          format: int64
+        title:
+          type: string
+        estimatedValue:
+          type: number
+        evidenceUri:
+          type: string
+    CreateEvidenceRequest:
+      type: object
+      required: [evidenceType, title]
+      properties:
+        evidenceType:
+          type: string
+        title:
+          type: string
+        relatedEntityType:
+          type: string
+        relatedEntityId:
+          type: string
+        uri:
+          type: string
+        checksum:
+          type: string
+    CaptureLearningRequest:
+      type: object
+      required: [knowledgeType, title, content]
+      properties:
+        knowledgeType:
+          type: string
+        title:
+          type: string
+        content:
+          type: object
+          additionalProperties: true
+        source:
+          type: string
+        confidence:
+          type: number
+    CreateFeedbackRequest:
+      type: object
+      required: [sourceType]
+      properties:
+        customerId:
+          type: integer
+          format: int64
+        sourceType:
+          type: string
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        comment:
+          type: string
+        sanitizedComment:
+          type: string

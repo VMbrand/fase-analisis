@@ -1,0 +1,113 @@
+name: cognitaria
+
+services:
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_password}
+      MYSQL_DATABASE: maximo_db
+      MYSQL_USER: ${MYSQL_USER:-maximo_user}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-maximo_password}
+      MYSQL_INITDB_SKIP_TZINFO: "yes"
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./deployment/mysql/init/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./deployment/mysql/init/02-ai-mvp2-schema.sql:/docker-entrypoint-initdb.d/02-ai-mvp2-schema.sql:ro
+      - ./deployment/mysql/init/03-business-learning-schema.sql:/docker-entrypoint-initdb.d/03-business-learning-schema.sql:ro
+      - ./deployment/mysql/init/04-feature-store-schema.sql:/docker-entrypoint-initdb.d/04-feature-store-schema.sql:ro
+      - ./deployment/mysql/init/05-enterprise-data-foundation-schema.sql:/docker-entrypoint-initdb.d/05-enterprise-data-foundation-schema.sql:ro
+      - ./deployment/mysql/init/06-cognitaria-core-foundation-schema.sql:/docker-entrypoint-initdb.d/06-cognitaria-core-foundation-schema.sql:ro
+      - ./deployment/mysql/init/08-cognitaria-learning-engine-schema.sql:/docker-entrypoint-initdb.d/08-cognitaria-learning-engine-schema.sql:ro
+      - ./deployment/mysql/init/07-chat-conversations-schema.sql:/docker-entrypoint-initdb.d/07-chat-conversations-schema.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "${MYSQL_USER:-maximo_user}", "-p${MYSQL_PASSWORD:-maximo_password}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  event-service:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: event-service
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/maximo_db?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: ${MYSQL_USER:-maximo_user}
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD:-maximo_password}
+      SPRING_CLOUD_CONFIG_ENABLED: "false"
+      SPRING_CLOUD_CONFIG_IMPORT_CHECK_ENABLED: "false"
+      SPRING_CLOUD_COMPATIBILITY_VERIFIER_ENABLED: "false"
+      SPRING_FLYWAY_ENABLED: "false"
+    ports:
+      - "8082:8082"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:8082/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  device-service:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: device-service
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/maximo_db?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: ${MYSQL_USER:-maximo_user}
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD:-maximo_password}
+      SPRING_FLYWAY_ENABLED: "false"
+    ports:
+      - "8081:8081"
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  ai-gateway:
+    build:
+      context: ./backend
+      dockerfile: ai-gateway/Dockerfile
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/maximo_db?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: ${MYSQL_USER:-maximo_user}
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD:-maximo_password}
+      JARVIS_CONTEXT_ROOT_PATH: /context
+      JARVIS_BACKEND_EVENT_SERVICE_URL: http://event-service:8082
+      JARVIS_BACKEND_DEVICE_SERVICE_URL: http://device-service:8081
+      JARVIS_AI_DEFAULT_PROVIDER: ${JARVIS_AI_DEFAULT_PROVIDER:-auto}
+      JARVIS_AI_TIMEOUT_MS: ${JARVIS_AI_TIMEOUT_MS:-30000}
+      AI_MOCK_FALLBACK: ${AI_MOCK_FALLBACK:-true}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.openai.com/v1}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-5-mini}
+      OLLAMA_ENABLED: ${OLLAMA_ENABLED:-false}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.1}
+      JARVIS_DEVICE_AUTH_REQUIRED: ${JARVIS_DEVICE_AUTH_REQUIRED:-true}
+      JARVIS_ESP32_DEVICE_ID: ${JARVIS_ESP32_DEVICE_ID:-esp32_01}
+      ESP32_API_KEY: ${ESP32_API_KEY:-}
+    ports:
+      - "8087:8087"
+    volumes:
+      - ./context:/context:ro
+    depends_on:
+      mysql:
+        condition: service_healthy
+      event-service:
+        condition: service_healthy
+      device-service:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:8087/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  mysql_data:
